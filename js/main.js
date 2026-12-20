@@ -45,7 +45,7 @@ const HUE = { a: '#5d8fe3', b: '#e8473c', c: '#f47a2e' }, TINT = { a: '#c4dbf3',
 /* the palette, tuned for the airbrush: blue, violet, pink, orange (peach is now the orange; aqua became a pale lavender) */
 /* (round 3: the soft-card palette — cornflower blue first, then coral red, orange, soft pink, powder blue) */
 const C = { ink: '#111111', paper: '#eeede8', aqua: '#9ec3e6', blue: '#5d8fe3', violet: '#86a9e4', pink: '#e8473c', peach: '#f47a2e' };
-const CREAM = '#f3eee4';
+const CREAM = '#5d8fe3'; // (the line's colour on the contact: it stays our blue)
 /* the pile of tags: each one a card whose colour glows out into a neighbour at its edges */
 const EDGE = { '#9b6bff': '#c4dbf3', '#ff9e6e': '#f7cf78', '#ff5fa8': '#f7cf78', '#4f6bff': '#f2c6cf', '#3ddbd0': '#9ec3e6' };
 const PAL = { '#9b6bff': '#5d8fe3', '#ff9e6e': '#f47a2e', '#ff5fa8': '#e8473c', '#4f6bff': '#86a9e4', '#3ddbd0': '#f2c6cf', '#111111': C.ink };
@@ -448,9 +448,11 @@ const SAYS = [
   // what the client comes with — one at a time, always in the same place (top left)
   // two lines, one size: the start light, the end bold (her pick "B" from the caption board)
   // (airbrush version: one voice for the type — bold Unbounded, the key word in Instrument Serif italic)
-  { x: 1.85, cls: 'say--slide say--p1', html: '<span class="l1">A new product</span><span class="l2">to <i>launch.</i></span>' },
-  { x: 3.6, cls: 'say--slide say--p2', html: '<span class="l1">Sales that</span><span class="l2">need a <i>push.</i></span>' },
-  { x: 5.2, cls: 'say--slide say--p3', html: '<span class="l1">A brand nobody</span><span class="l2">scrolls past… <i>yet.</i></span>' },
+  // (airbrush version: every sentence is a little poster — bold capitals on a panel of soft gradient that slides in
+  // with it — and each one stands in its own place on the screen: px / py, fractions of the screen, phones excepted)
+  { x: 1.85, px: 0.06, py: 0.15, cls: 'say--slide say--p1', html: '<span class="l1">A new product</span><span class="l2">to <i>launch.</i></span>' },
+  { x: 3.6, px: 0.5, py: 0.13, cls: 'say--slide say--p2', html: '<span class="l1">Sales that</span><span class="l2">need a <i>push.</i></span>' },
+  { x: 5.2, px: 0.34, py: 0.12, cls: 'say--slide say--p3', html: '<span class="l1">A brand nobody</span><span class="l2">scrolls past… <i>yet.</i></span>' },
   // and what we bring: it stays up through the three loops (the thinking · the craft · the doing) until the burst
   { x: 7.3, cls: 'say--slide say--p4', html: '<span class="l1">We make it</span><span class="l2">all <i>flow.</i></span>' },
 ];
@@ -671,9 +673,15 @@ function initStory() {
   const light = { x: -1, y: 0, hand: null, show: 0 };
   // the billboards: the wall suddenly changes — a blue field under the three loops, a poster of colour bands behind the contact
   const scenery = document.createElement('div'); scenery.className = 'scenery'; scenery.setAttribute('aria-hidden', 'true');
-  scenery.innerHTML = '<i class="sc sc--flow"></i><i class="sc sc--end"><b></b><b></b></i>';
+  scenery.innerHTML = '<i class="sc sc--flow"></i><i class="sc sc--end"></i>';
   document.body.prepend(keep(scenery));
   const [scFlow, scEnd] = scenery.children; let scKey = '', endY = 0;
+  // the frame (see .frame in the CSS); its bottom edge rises with the footer, so the footer stays outside the box
+  const frameEl = document.createElement('div'); frameEl.className = 'frame'; frameEl.setAttribute('aria-hidden', 'true');
+  document.body.append(keep(frameEl));
+  const footEl = $('.footer');
+  const fitFrame = () => { if (!footEl) return; const top = footEl.getBoundingClientRect().top, b = Math.max(0, innerHeight - top); document.documentElement.style.setProperty('--fr-b', b > 0 ? `${Math.round(b + (innerWidth < 760 ? 8 : 14))}px` : ''); };
+  on(window, 'scroll', fitFrame, { passive: true }); on(window, 'resize', fitFrame); fitFrame();
   if (finePointer && !reduced) on(window, 'pointermove', (e) => { if (e.pointerType === 'mouse') light.hand = { x: e.clientX, y: e.clientY }; }, { passive: true });
   const moveLight = (dt) => {
     const k = smoother(clamp((intro - 0.2) / 2.6, 0, 1)); // the opening: the light comes in from the left and crosses the logo
@@ -695,7 +703,7 @@ function initStory() {
   const relRect = (el, scr) => { let x = 0, y = 0, n = el; while (n && n !== scr) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight }; };
   const NS = 'http://www.w3.org/2000/svg';
   let W, H, dpr, u, w, mob, tab, low, bm, pts = [], colors = [], loops = [], active = -1;
-  let L0 = 0, logoEnd = 0, ecl = { x: 0, y: 0, r: 0 }, mark = null, heading = { x: 1, y: 0 }, hulls = [], hullsW = [], camX = null, camYs = null, nibA = [], iFull = 2, lineRc = 0, start = { x: 0, y: 0 }, follow = 0, flowX = 0, flow0 = 0, flow1 = 1, flowP = 0, flowL0 = 0, flowL1 = 1, flowC0 = 0, worldW = 0, cost = [], travel = 0, D = 0;
+  let ecl = { x: 0, y: 0, r: 0 }, mark = null, heading = { x: 1, y: 0 }, hulls = [], hullsW = [], camX = null, camYs = null, nibA = [], iFull = 2, lineRc = 0, start = { x: 0, y: 0 }, follow = 0, flowX = 0, flow0 = 0, flow1 = 1, flowP = 0, flowL0 = 0, flowL1 = 1, flowC0 = 0, worldW = 0, cost = [], travel = 0, D = 0;
 
   // the opening logo, in its own layer above the canvas (its letters flip where they cross the circle)
   const logoLayer = document.createElement('div');
@@ -703,20 +711,6 @@ function initStory() {
   logoLayer.innerHTML = `<p class="say say--logo is-in">${LOCKUP}</p>`;
   sticky.append(keep(logoLayer));
   const logoEl = $('.say--logo', logoLayer), lk = $('.lk', logoLayer), crEl = $('.cr', logoLayer);
-  // the opening logo's hint: a wave runs through its letters, left to right — each one leans and steps aside in turn,
-  // as if the logo itself were being pushed sideways (the way the site scrolls)
-  { let k = 0;
-    $$('svg', logoLayer).forEach((svg) => {
-      const path = svg.querySelector('path'); if (!path) return;
-      const subs = path.getAttribute('d').match(/M[^M]*/g) || [];
-      const parts = subs.map((d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); const b = p.getBBox(); p.remove(); return { d, l: b.x, r: b.x + b.width }; });
-      const groups = [];
-      parts.sort((a, b) => a.l - b.l).forEach((q) => { const g = groups.find((g) => q.l >= g.l - 1 && q.r <= g.r + 1); if (g) g.ds.push(q.d); else groups.push({ l: q.l, r: q.r, ds: [q.d] }); });
-      // (one path per letter, so its counters stay holes)
-      groups.forEach((g) => { const el = document.createElementNS(NS, 'path'); el.setAttribute('class', 'lt'); el.setAttribute('fill', 'currentColor'); el.setAttribute('d', g.ds.join(' ')); el.style.setProperty('--i', k++); svg.append(el); });
-      path.setAttribute('d', '');
-    });
-  }
 
   // captions live in their own layer: they don't travel with the line, they hold one place on the screen
   const capLayer = document.createElement('div');
@@ -726,7 +720,7 @@ function initStory() {
   const trioLayer = document.createElement('div'); trioLayer.className = 'story__trio';
   trioLayer.innerHTML = ['thinking', 'craft', 'doing'].map((w, i) => `<p class="trio trio--${i + 1}"><i>the</i> <b>${w}</b></p>`).join('');
   sticky.insertBefore(keep(trioLayer), cv);
-  const trio = [...trioLayer.children].map((el) => ({ el, on: false, at: 0 }));
+  const trio = [...trioLayer.children].map((el) => ({ el, on: false, st: false, at: 0, until: 0, big: 2 }));
   const says = SAYS.map((s) => {
     const el = document.createElement('p');
     el.className = 'say' + (s.cls ? ' ' + s.cls : s.center ? ' say--slide say--center' : ' say--slide');
@@ -857,7 +851,7 @@ function initStory() {
     const gut = mob && !tab ? 20 : Math.max(24, W * 0.045);
     capTop = Math.round(mob ? Math.max(84, H * 0.14) : Math.max(104, H * 0.19));
     let capH = 0;
-    says.forEach((s) => { if (s.cue || s.center) return; s.el.style.left = `${gut}px`; s.el.style.top = `${capTop}px`; capH = Math.max(capH, s.el.offsetHeight); });
+    says.forEach((s) => { if (s.cue || s.center) return; const own = s.px != null && !mob; s.el.style.left = `${own ? Math.round(Math.min(W * s.px, W - s.el.offsetWidth - gut)) : gut}px`; s.el.style.top = `${own ? Math.round(Math.max(capTop * 0.7, Math.min(H * s.py, H - s.el.offsetHeight - 40))) : capTop}px`; capH = Math.max(capH, s.el.offsetHeight); });
     const lineLimit = capTop + capH + Math.max(26, u * 0.04);   // nothing of the line may rise above this
     let shift = 0;
     const Y = (y) => Y0(y) + shift;
@@ -895,10 +889,7 @@ function initStory() {
     { const s = cfs * 0.15, rc = s * NIB_RC; mark = { s, rc, a: s / 2 - rc }; }
     // where the line starts: just after "create", sitting on its baseline — on the first scroll it sets off
     // straight to the right
-    // (airbrush version: the line already lies under the logo when the page opens — "It starts with a move." rides on it
-    // there — and on the first scroll it runs on to the right)
-    logoEnd = wr.right - sr.left + dx + 0.2 * cfs;
-    start = { x: lr.left - sr.left + dx, y: base - sr.top + dy + cfs * 0.5 + mark.s / 2 };
+    start = { x: wr.right - sr.left + dx + 0.2 * cfs, y: base - sr.top + dy - mark.s / 2 };
     heading = { x: 1, y: 0 };
     const cue = says.find((s) => s.cue);
     cue.el.style.left = `${Math.round((W - cue.el.offsetWidth) / 2)}px`; cue.el.style.top = `${H - 86}px`; // centred, a little up from the bottom
@@ -1125,8 +1116,7 @@ function initStory() {
     travel = cost[cost.length - 1];
     E = 0;
     section.style.height = `${D + travel + E + H}px`;
-    follow = Math.max(W * 0.72, logoEnd + 2);
-    { const i = pts.findIndex((p) => p.x >= logoEnd); L0 = i > 0 ? pts[i].len : 0; }
+    follow = Math.max(W * 0.72, start.x + 2);
 
     // words on the line
     const fsLine = Math.max(9.5, w * 0.56).toFixed(1);
@@ -1160,8 +1150,10 @@ function initStory() {
       const fs = Math.max(10, (b.w - w * 2.6) * 0.9) / ww * 100; // (inside the loop's hole, clear of the tube)
       t.el.style.fontSize = `${fs.toFixed(1)}px`;
       t.el.style.left = `${b.cx}px`; t.el.style.top = `${b.cy}px`; // (low in the loop: the tube crosses the word's top, the word stays readable)
-      t.at = Math.round(lerp(r.from, r.to, 0.35));
+      t.at = Math.round(lerp(r.from, r.to, 0.15));
+      t.big = Math.min(3, (W * (mob ? 0.66 : 0.62)) / Math.max(1, t.el.offsetWidth));
     });
+    trio.forEach((t, i) => { t.until = i < 2 ? trio[i + 1].at : loops[2].stopAt + 30; t.el.style.setProperty('--big', t.big.toFixed(3)); });
     // where the camera comes to rest for them: the pen runs on to the right side of the screen, all three in view
     let iE = loops[2].stopAt; while (iE < pts.length - 1 && pts[iE].x < flowX + W * 0.93) iE++; // (the line has run on to the right edge)
     flow0 = X(STOPS[STOPS.length - 1]); flow1 = pts[iE].mx; flowP = flow1 - flowX;
@@ -1178,7 +1170,7 @@ function initStory() {
       colors = pts.map((p) => col(p.len));
       if (lac) {
         // each color leans a little towards a close neighbor over the curve of the body (the palette itself, never brighter)
-        const c2 = ramp([[0, C.ink], [f0, C.ink], ...run(TINT, '#f8e3e7'), [back, '#c4dbf3'], [Math.max(back + 1, cr0), '#c4dbf3'], [Math.max(back + 2, cr1), '#ffffff']]);
+        const c2 = ramp([[0, C.ink], [f0, C.ink], ...run(TINT, '#f8e3e7'), [back, '#c4dbf3'], [Math.max(back + 1, cr0), '#c4dbf3'], [Math.max(back + 2, cr1), '#c4dbf3']]);
         const rgb = (s) => (s[0] === '#' ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) : s.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255));
         // how much of an object the line is: flat next to the logo, lifting slightly through the story, full once it flows
         const depth = pts.map((p) => lerp(0.3 * smoother(clamp((p.len - u * 1.7) / (u * 1.6), 0, 1)), 1, smoother(clamp((p.len - f0 + h) / (h * 4), 0, 1))));
@@ -1251,7 +1243,7 @@ function initStory() {
    * 2) its COLOUR painted only inside that shape, run by run, so later parts sit over earlier ones. Flat. */
   function render(head) {
     if (lac) {
-      lac.render({ W, H, dpr, cam, camY, head: head < 0.5 ? 0 : head, light, show: light.show, spray: clamp((light.show - 0.45) / 0.55, 0, 1) });
+      lac.render({ W, H, dpr, cam, camY, head: head < 0.5 ? 0 : head, light, show: light.show });
       clip.setAttribute('width', head < 0.5 ? 0 : Math.max(0, pts[Math.floor(head)].mx));
       return;
     }
@@ -1323,7 +1315,7 @@ function initStory() {
     pP = pT;
     if (Math.abs(pT - pS) < 0.004) pS = pT;
     place();
-    const head = indexAt(pts, Math.max(curL, L0 * (reduced ? 1 : smoother(clamp((intro - 0.4) / 1.6, 0, 1)))));
+    const head = indexAt(pts, curL);
     const ct = camAt(curL);
     if (reduced) { cam = ct.x; camY = ct.y; } else if (dt > 0) {
       // (the same exact softness for the camera, so a move to the next screen starts and lands gently)
@@ -1355,11 +1347,12 @@ function initStory() {
       const off = cam < s.c1 ? s.c1 - cam : cam > s.c2 ? s.c2 - cam : 0;
       s.el.style.transform = `translate3d(${off.toFixed(1)}px,${(-camY).toFixed(1)}px,0)`;
       // fully clear when resting, gone well before the screen edge: a sentence is never left half-visible at a stop
-      s.el.style.opacity = det < 0.98 ? 0 : ((1 - smoother(clamp(Math.abs(off) / (W * 0.3), 0, 1))) * capFade).toFixed(3);
+      const sv = det < 0.98 ? 0 : (1 - smoother(clamp(Math.abs(off) / (W * 0.3), 0, 1))) * capFade;
+      s.el.style.opacity = Math.min(1, sv * 1.6).toFixed(3); s.el.style.setProperty('--rv', smoother(clamp(sv * 1.25, 0, 1)).toFixed(3)); // (the panel slides open a little behind the words)
     });
     online.forEach((o) => { const on = head >= o.at; if (on !== o.on) { o.on = on; o.text.classList.toggle('is-on', on); } });
     trioLayer.style.transform = `translate3d(${-cam}px,${-camY}px,0)`;
-    trio.forEach((t) => { const on = head >= t.at; if (on !== t.on) { t.on = on; t.el.classList.toggle('is-on', on); } });
+    trio.forEach((t) => { const on = head >= t.at, st = on && head < t.until; if (on !== t.on) { t.on = on; t.el.classList.toggle('is-on', on); } if (st !== t.st) { t.st = st; t.el.classList.toggle('is-stage', st); } });
     loops.forEach((l, i) => { const on = head >= l.stopAt - 2; if (on !== rides[i].on) { rides[i].on = on; rides[i].text.classList.toggle('is-on', on); } });
     dropPills(head, dt);
 

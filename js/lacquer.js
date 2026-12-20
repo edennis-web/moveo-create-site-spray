@@ -82,14 +82,7 @@ void main() {
   float l = length(xy); if (l > 0.98) xy *= 0.98 / l;
   vec3 n = vec3(xy, sqrt(1.0 - dot(xy, xy)));
   float occ = vB.y * smoothstep(0.0, 60.0, uHead - vB.z) * 0.26;
-  // the pointer on the black line leaves a soft, grainy hint of colour (blue melting into coral), only on the ink
-  float ink = 1.0 - smoothstep(0.15, 0.5, max(max(vC.r, vC.g), vC.b));
-  vec2 dq = (vP - uLight) / (max(uRes.x, uRes.y) * 0.075);
-  float ws = exp(-dot(dq, dq)) * uSpray * ink, hs = hash(gl_FragCoord.xy + 11.0);
-  vec3 sc = mix(vec3(0.365, 0.56, 0.89), vec3(0.91, 0.28, 0.235), 0.5 + 0.5 * sin(vA.z * 0.0045));
-  float sp = max(ws * 0.5, step(hs, ws * 0.9) * 0.8);
-  vec3 cb = mix(vC, sc, sp), cb2 = mix(vC2, sc, sp);
-  o = vec4(mix(cb, airbrush(n, vP, cb, cb2, occ, D), D) * a, a);
+  o = vec4(mix(vC, airbrush(n, vP, vC, vC2, occ, D), D) * a, a);
 }`;
 function create(cv) {
   const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
