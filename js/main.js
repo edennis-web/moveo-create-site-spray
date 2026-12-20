@@ -41,11 +41,14 @@ const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 /* The circle site's colours: aqua → blue → violet → pink → peach. (Keep in sync with :root in styles.css.) */
 /* The line's own run of colors, all growing out of the blue: blue → a violet next to it → a cool pink (same family as the blue,
    no warm pink). HUE = the colors, TINT = the tint each one leans to over the curve of the body. The tags use them too. */
-const HUE = { a: '#9a6bff', b: '#ff3f98', c: '#ff5512' }, TINT = { a: '#ffb3ea', b: '#ffa58a', c: '#ffc25c' };
+const HUE = { a: '#5d8fe3', b: '#e8473c', c: '#f47a2e' }, TINT = { a: '#c4dbf3', b: '#f6b779', c: '#f7cf78' };
 /* the palette, tuned for the airbrush: blue, violet, pink, orange (peach is now the orange; aqua became a pale lavender) */
-const C = { ink: '#111111', paper: '#eeede8', aqua: '#c4b3ff', blue: '#2747ff', violet: '#8f5cff', pink: '#ff3f98', peach: '#ff5512' };
+/* (round 3: the soft-card palette — cornflower blue first, then coral red, orange, soft pink, powder blue) */
+const C = { ink: '#111111', paper: '#eeede8', aqua: '#9ec3e6', blue: '#5d8fe3', violet: '#86a9e4', pink: '#e8473c', peach: '#f47a2e' };
 const CREAM = '#f3eee4';
-const PAL = { '#9b6bff': C.violet, '#ff9e6e': C.peach, '#ff5fa8': C.pink, '#4f6bff': C.blue, '#3ddbd0': C.aqua, '#111111': C.ink };
+/* the pile of tags: each one a card whose colour glows out into a neighbour at its edges */
+const EDGE = { '#9b6bff': '#c4dbf3', '#ff9e6e': '#f7cf78', '#ff5fa8': '#f7cf78', '#4f6bff': '#f2c6cf', '#3ddbd0': '#9ec3e6' };
+const PAL = { '#9b6bff': '#5d8fe3', '#ff9e6e': '#f47a2e', '#ff5fa8': '#e8473c', '#4f6bff': '#86a9e4', '#3ddbd0': '#f2c6cf', '#111111': C.ink };
 
 /**
  * The living circle — like the circle site's dot, a little more: slow, low waves run around its edge and every
@@ -444,11 +447,12 @@ const SAYS = [
   { cue: true, html: 'scroll →', cls: 'say--small say--cue' },
   // what the client comes with — one at a time, always in the same place (top left)
   // two lines, one size: the start light, the end bold (her pick "B" from the caption board)
-  { x: 1.85, html: '<span class="l1">A new product</span><span class="l2"><em>to launch.</em></span>' },
-  { x: 3.6, html: '<span class="l1">Sales that need</span><span class="l2"><em>a push.</em></span>' },
-  { x: 5.2, html: '<span class="l1">A brand nobody</span><span class="l2">scrolls past… <em>yet.</em></span>' },
+  // (airbrush version: every caption is a poster — a small mono index, the light line, and the bold words huge, extruded)
+  { x: 1.85, cls: 'say--slide say--p1', html: '<span class="meta"><i>01</i>launch</span><span class="l1">A new product</span><span class="l2"><em>to launch.</em></span>' },
+  { x: 3.6, cls: 'say--slide say--p2', html: '<span class="meta"><i>02</i>growth</span><span class="l1">Sales that need</span><span class="l2"><em>a push.</em></span>' },
+  { x: 5.2, cls: 'say--slide say--p3', html: '<span class="meta"><i>03</i>attention</span><span class="l1">A brand nobody</span><span class="l2">scrolls past… <em>yet.</em></span>' },
   // and what we bring: it stays up through the three loops (the thinking · the craft · the doing) until the burst
-  { x: 7.3, html: '<span class="l1">We make it</span><span class="l2"><em>all flow.</em></span>' },
+  { x: 7.3, cls: 'say--slide say--p4', html: '<span class="meta"><i>04</i>moveo create</span><span class="l1">We make it</span><span class="l2"><em>all flow.</em></span>' },
 ];
 
 /**
@@ -703,7 +707,12 @@ function initStory() {
   // captions live in their own layer: they don't travel with the line, they hold one place on the screen
   const capLayer = document.createElement('div');
   capLayer.className = 'story__captions';
-  sticky.append(keep(capLayer));
+  sticky.insertBefore(keep(capLayer), cv); // (behind the line: the line runs over the big type, like on a poster)
+  // the three things, big, each one inside its own loop (behind the line, which wraps over them)
+  const trioLayer = document.createElement('div'); trioLayer.className = 'story__trio';
+  trioLayer.innerHTML = ['thinking', 'craft', 'doing'].map((w, i) => `<p class="trio trio--${i + 1}"><span class="trio__n">0${i + 1} · the</span><b>${w}</b></p>`).join('');
+  sticky.insertBefore(keep(trioLayer), cv);
+  const trio = [...trioLayer.children].map((el) => ({ el, on: false, at: 0 }));
   const says = SAYS.map((s) => {
     const el = document.createElement('p');
     el.className = 'say' + (s.cls ? ' ' + s.cls : s.center ? ' say--slide say--center' : ' say--slide');
@@ -750,8 +759,8 @@ function initStory() {
     if (!pills.length) {
       pills = BASKET.map(([, , , , col, t], i) => {
         const el = document.createElement('span');
-        el.className = i === BASKET.length - 1 ? 'pill pill--buzz' : 'pill'; el.textContent = t; el.style.backgroundColor = PAL[col] || col;
-        el.style.color = col === '#3ddbd0' ? C.ink : '#fff';
+        el.className = i === BASKET.length - 1 ? 'pill pill--buzz' : 'pill'; el.textContent = t; el.style.backgroundColor = PAL[col] || col; el.style.setProperty('--edge', EDGE[col] || 'transparent');
+        el.style.color = col === '#3ddbd0' || col === '#4f6bff' ? C.ink : '#fff';
         el.style.zIndex = i === BASKET.length - 1 ? 999 : i + 1; // her order is the order they lie in
         basketEl.append(el);
         return { el, t, ref: BASKET[i] };
@@ -1119,13 +1128,22 @@ function initStory() {
       const a = Math.min(pts.length - 1, r.to + 2), b = Math.min(pts.length - 1, r.to + 140);
       rides[i].path.setAttribute('d', polyD(pts.slice(a, b + 1)));
       rides[i].text.setAttribute('font-size', fsLine);
-      rides[i].text.style.fill = i === 0 ? '#2b1f70' : '#fff'; // (deep violet on the pale lavender loop)
+      rides[i].text.style.fill = '#fff'; // (deep violet on the pale lavender loop)
       rides[i].tp.setAttribute('startOffset', (w * 0.6).toFixed(1));
       const len = rides[i].text.getComputedTextLength();
       const stopAt = Math.min(pts.length - 1, a + Math.ceil((w * 0.6 + len + w * 1.2) / 3));
       return { ...l, from: r.from, end: r.to, stopAt };
     });
 
+    // the three big words: centred on their loops, as wide as about 1.3 loops
+    trio.forEach((t, i) => {
+      const r = built.hot[i], b = boxOf(pts, r.from, r.to), word = t.el.querySelector('b');
+      t.el.style.fontSize = '100px'; const ww = word.offsetWidth || 400;
+      const fs = Math.min(b.w * (mob ? 1.15 : 1.3), W * (mob ? 0.62 : 0.4)) / ww * 100;
+      t.el.style.fontSize = `${fs.toFixed(1)}px`;
+      t.el.style.left = `${b.cx}px`; t.el.style.top = `${b.cy + b.h * 0.42}px`; // (low in the loop: the tube crosses the word's top, the word stays readable)
+      t.at = Math.round(lerp(r.from, r.to, 0.35));
+    });
     // where the camera comes to rest for them: the pen runs on to the right side of the screen, all three in view
     let iE = loops[2].stopAt; while (iE < pts.length - 1 && pts[iE].x < flowX + W * 0.93) iE++; // (the line has run on to the right edge)
     flow0 = X(STOPS[STOPS.length - 1]); flow1 = pts[iE].mx; flowP = flow1 - flowX;
@@ -1138,11 +1156,11 @@ function initStory() {
       // and once past the clients, cream (the billboard's line)
       const e = at(iE), back = e + h * 7, run = (F, b2) => [[f0 + h * 2.6, F.a], [n1 - h * 1.6, F.a], [n1 + h * 1.8, F.b], [n2 - h * 1.4, F.b], [n2 + h * 2.2, F.c], [e + h * 2.2, F.c], [e + h * 3.8, F.b], [e + h * 5.4, b2]];
       const cr0 = pts[built.cDone].len + h, cr1 = cr0 + h * 3;
-      const col = ramp([[0, C.ink], [f0, C.ink], ...run(HUE, C.violet), [back, C.blue], [Math.max(back + 1, cr0), C.blue], [Math.max(back + 2, cr1), CREAM]]);
+      const col = ramp([[0, C.ink], [f0, C.ink], ...run(HUE, '#efb3c2'), [back, C.blue], [Math.max(back + 1, cr0), C.blue], [Math.max(back + 2, cr1), CREAM]]);
       colors = pts.map((p) => col(p.len));
       if (lac) {
         // each color leans a little towards a close neighbor over the curve of the body (the palette itself, never brighter)
-        const c2 = ramp([[0, C.ink], [f0, C.ink], ...run(TINT, '#d3a8ff'), [back, '#62b4ff'], [Math.max(back + 1, cr0), '#62b4ff'], [Math.max(back + 2, cr1), '#ffffff']]);
+        const c2 = ramp([[0, C.ink], [f0, C.ink], ...run(TINT, '#f8e3e7'), [back, '#c4dbf3'], [Math.max(back + 1, cr0), '#c4dbf3'], [Math.max(back + 2, cr1), '#ffffff']]);
         const rgb = (s) => (s[0] === '#' ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) : s.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255));
         // how much of an object the line is: flat next to the logo, lifting slightly through the story, full once it flows
         const depth = pts.map((p) => lerp(0.3 * smoother(clamp((p.len - u * 1.7) / (u * 1.6), 0, 1)), 1, smoother(clamp((p.len - f0 + h) / (h * 4), 0, 1))));
@@ -1301,7 +1319,9 @@ function initStory() {
     const dg = camKeys.length > 1 ? clamp((curL - camKeys[0].L) / ((camKeys[1].L - camKeys[0].L) * 0.6), 0, 1) : 0;
     hazeV = smoother(dg);
     { // the billboards' opacity: the blue field while the camera is on the loops, the poster once it reaches the contact
-      const fIn = smoother(clamp((cam - (flowX - W * 0.8)) / (W * 0.6), 0, 1)) * (camKeys.length ? 1 : 0), fv = fIn * (1 - smoother(clamp((dg - 0.3) / 0.55, 0, 1)));
+      // the blue field comes with "Sales that need a push." and goes with it
+      const pu = says.find((s) => s.cls && s.cls.includes('say--p2')), po = pu && pu.c1 != null ? (cam < pu.c1 ? pu.c1 - cam : cam > pu.c2 ? pu.c2 - cam : 0) : 1e9;
+      const fv = det < 0.98 ? 0 : 1 - smoother(clamp((Math.abs(po) - W * 0.08) / (W * 0.42), 0, 1));
       const ev = smoother(clamp((camY - (endY - H * 0.85)) / (H * 0.65), 0, 1)), key = `${fv.toFixed(3)}|${ev.toFixed(3)}`;
       if (key !== scKey) { scKey = key; scFlow.style.opacity = fv.toFixed(3); scEnd.style.opacity = ev.toFixed(3); document.body.classList.toggle('on-blue', fv > 0.5); }
     }
@@ -1320,6 +1340,8 @@ function initStory() {
       s.el.style.opacity = det < 0.98 ? 0 : ((1 - smoother(clamp(Math.abs(off) / (W * 0.3), 0, 1))) * capFade).toFixed(3);
     });
     online.forEach((o) => { const on = head >= o.at; if (on !== o.on) { o.on = on; o.text.classList.toggle('is-on', on); } });
+    trioLayer.style.transform = `translate3d(${-cam}px,${-camY}px,0)`;
+    trio.forEach((t) => { const on = head >= t.at; if (on !== t.on) { t.on = on; t.el.classList.toggle('is-on', on); } });
     loops.forEach((l, i) => { const on = head >= l.stopAt - 2; if (on !== rides[i].on) { rides[i].on = on; rides[i].text.classList.toggle('is-on', on); } });
     dropPills(head, dt);
 

@@ -32,7 +32,7 @@ vec3 airbrush(vec3 n, vec2 p, vec3 base, vec3 tint, float occ, float D) {
   float near = exp(-dot(d, d) * 9.0);
   float up = dot(n.xy, normalize(d * 1.4 + vec2(0.0, -0.5))); // 1 facing the light, -1 turned away
   float g = hash(gl_FragCoord.xy) - 0.5;
-  vec3 deep = mix(base * vec3(0.52, 0.44, 0.78), vec3(0.11, 0.07, 0.42), 0.28);  // deeper and a touch cooler
+  vec3 deep = base * vec3(0.66, 0.56, 0.74);  // the same hue, deeper and a touch richer
   float t1 = smoothstep(-0.95, 0.1, up), t2 = smoothstep(-0.3, 0.9, up);
   float w1 = t1 * (1.0 - t1) * 4.0, w2 = t2 * (1.0 - t2) * 4.0;              // 1 in the middle of each melt, 0 elsewhere
   t1 = clamp(t1 + g * 0.55 * w1 * D, 0.0, 1.0); t2 = clamp(t2 + g * 0.55 * w2 * D, 0.0, 1.0);
@@ -161,7 +161,7 @@ function create(cv) {
     gl.uniform1f(u.uHead, hl); gl.uniform2f(u.uDir, shade.x, shade.y);
     const pass = (p, off, blur, al) => { gl.uniform1f(u.uPass, p); gl.uniform1f(u.uOff, off); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uAlpha, al); runs.forEach(([a, e]) => gl.drawElements(gl.TRIANGLES, (e - a) * S, gl.UNSIGNED_INT, a * S * 4)); };
     gl.blendEquation(gl.MAX); gl.blendFunc(gl.ONE, gl.ONE);
-    pass(0, 1, 18, 0.4); pass(0, 0.3, 6, 0.22);
+    // (no drop shadow in this version: the line sits flat on the poster)
     gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     pass(1, 0, 0, 1);
     gl.bindVertexArray(null);
