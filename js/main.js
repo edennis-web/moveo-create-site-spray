@@ -447,12 +447,12 @@ const SAYS = [
   { cue: true, html: 'scroll →', cls: 'say--small say--cue' },
   // what the client comes with — one at a time, always in the same place (top left)
   // two lines, one size: the start light, the end bold (her pick "B" from the caption board)
-  // (airbrush version: every caption is a poster — a small mono index, the light line, and the bold words huge, extruded)
-  { x: 1.85, cls: 'say--slide say--p1', html: '<span class="meta"><i>01</i>launch</span><span class="l1">A new product</span><span class="l2"><em>to launch.</em></span>' },
-  { x: 3.6, cls: 'say--slide say--p2', html: '<span class="meta"><i>02</i>growth</span><span class="l1">Sales that need</span><span class="l2"><em>a push.</em></span>' },
-  { x: 5.2, cls: 'say--slide say--p3', html: '<span class="meta"><i>03</i>attention</span><span class="l1">A brand nobody</span><span class="l2">scrolls past… <em>yet.</em></span>' },
+  // (airbrush version: one voice for the type — bold Unbounded, the key word in Instrument Serif italic)
+  { x: 1.85, cls: 'say--slide say--p1', html: '<span class="l1">A new product</span><span class="l2">to <i>launch.</i></span>' },
+  { x: 3.6, cls: 'say--slide say--p2', html: '<span class="l1">Sales that</span><span class="l2">need a <i>push.</i></span>' },
+  { x: 5.2, cls: 'say--slide say--p3', html: '<span class="l1">A brand nobody</span><span class="l2">scrolls past… <i>yet.</i></span>' },
   // and what we bring: it stays up through the three loops (the thinking · the craft · the doing) until the burst
-  { x: 7.3, cls: 'say--slide say--p4', html: '<span class="meta"><i>04</i>moveo create</span><span class="l1">We make it</span><span class="l2"><em>all flow.</em></span>' },
+  { x: 7.3, cls: 'say--slide say--p4', html: '<span class="l1">We make it</span><span class="l2">all <i>flow.</i></span>' },
 ];
 
 /**
@@ -695,7 +695,7 @@ function initStory() {
   const relRect = (el, scr) => { let x = 0, y = 0, n = el; while (n && n !== scr) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { l: x, t: y, r: x + el.offsetWidth, b: y + el.offsetHeight }; };
   const NS = 'http://www.w3.org/2000/svg';
   let W, H, dpr, u, w, mob, tab, low, bm, pts = [], colors = [], loops = [], active = -1;
-  let ecl = { x: 0, y: 0, r: 0 }, mark = null, heading = { x: 1, y: 0 }, hulls = [], hullsW = [], camX = null, camYs = null, nibA = [], iFull = 2, lineRc = 0, start = { x: 0, y: 0 }, follow = 0, flowX = 0, flow0 = 0, flow1 = 1, flowP = 0, flowL0 = 0, flowL1 = 1, flowC0 = 0, worldW = 0, cost = [], travel = 0, D = 0;
+  let L0 = 0, logoEnd = 0, ecl = { x: 0, y: 0, r: 0 }, mark = null, heading = { x: 1, y: 0 }, hulls = [], hullsW = [], camX = null, camYs = null, nibA = [], iFull = 2, lineRc = 0, start = { x: 0, y: 0 }, follow = 0, flowX = 0, flow0 = 0, flow1 = 1, flowP = 0, flowL0 = 0, flowL1 = 1, flowC0 = 0, worldW = 0, cost = [], travel = 0, D = 0;
 
   // the opening logo, in its own layer above the canvas (its letters flip where they cross the circle)
   const logoLayer = document.createElement('div');
@@ -703,6 +703,20 @@ function initStory() {
   logoLayer.innerHTML = `<p class="say say--logo is-in">${LOCKUP}</p>`;
   sticky.append(keep(logoLayer));
   const logoEl = $('.say--logo', logoLayer), lk = $('.lk', logoLayer), crEl = $('.cr', logoLayer);
+  // the opening logo's hint: a wave runs through its letters, left to right — each one leans and steps aside in turn,
+  // as if the logo itself were being pushed sideways (the way the site scrolls)
+  { let k = 0;
+    $$('svg', logoLayer).forEach((svg) => {
+      const path = svg.querySelector('path'); if (!path) return;
+      const subs = path.getAttribute('d').match(/M[^M]*/g) || [];
+      const parts = subs.map((d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); const b = p.getBBox(); p.remove(); return { d, l: b.x, r: b.x + b.width }; });
+      const groups = [];
+      parts.sort((a, b) => a.l - b.l).forEach((q) => { const g = groups.find((g) => q.l >= g.l - 1 && q.r <= g.r + 1); if (g) g.ds.push(q.d); else groups.push({ l: q.l, r: q.r, ds: [q.d] }); });
+      // (one path per letter, so its counters stay holes)
+      groups.forEach((g) => { const el = document.createElementNS(NS, 'path'); el.setAttribute('class', 'lt'); el.setAttribute('fill', 'currentColor'); el.setAttribute('d', g.ds.join(' ')); el.style.setProperty('--i', k++); svg.append(el); });
+      path.setAttribute('d', '');
+    });
+  }
 
   // captions live in their own layer: they don't travel with the line, they hold one place on the screen
   const capLayer = document.createElement('div');
@@ -710,7 +724,7 @@ function initStory() {
   sticky.insertBefore(keep(capLayer), cv); // (behind the line: the line runs over the big type, like on a poster)
   // the three things, big, each one inside its own loop (behind the line, which wraps over them)
   const trioLayer = document.createElement('div'); trioLayer.className = 'story__trio';
-  trioLayer.innerHTML = ['thinking', 'craft', 'doing'].map((w, i) => `<p class="trio trio--${i + 1}"><span class="trio__n">0${i + 1} · the</span><b>${w}</b></p>`).join('');
+  trioLayer.innerHTML = ['thinking', 'craft', 'doing'].map((w, i) => `<p class="trio trio--${i + 1}"><i>the</i> <b>${w}</b></p>`).join('');
   sticky.insertBefore(keep(trioLayer), cv);
   const trio = [...trioLayer.children].map((el) => ({ el, on: false, at: 0 }));
   const says = SAYS.map((s) => {
@@ -881,7 +895,10 @@ function initStory() {
     { const s = cfs * 0.15, rc = s * NIB_RC; mark = { s, rc, a: s / 2 - rc }; }
     // where the line starts: just after "create", sitting on its baseline — on the first scroll it sets off
     // straight to the right
-    start = { x: wr.right - sr.left + dx + 0.2 * cfs, y: base - sr.top + dy - mark.s / 2 };
+    // (airbrush version: the line already lies under the logo when the page opens — "It starts with a move." rides on it
+    // there — and on the first scroll it runs on to the right)
+    logoEnd = wr.right - sr.left + dx + 0.2 * cfs;
+    start = { x: lr.left - sr.left + dx, y: base - sr.top + dy + cfs * 0.5 + mark.s / 2 };
     heading = { x: 1, y: 0 };
     const cue = says.find((s) => s.cue);
     cue.el.style.left = `${Math.round((W - cue.el.offsetWidth) / 2)}px`; cue.el.style.top = `${H - 86}px`; // centred, a little up from the bottom
@@ -1108,7 +1125,8 @@ function initStory() {
     travel = cost[cost.length - 1];
     E = 0;
     section.style.height = `${D + travel + E + H}px`;
-    follow = Math.max(W * 0.72, start.x + 2);
+    follow = Math.max(W * 0.72, logoEnd + 2);
+    { const i = pts.findIndex((p) => p.x >= logoEnd); L0 = i > 0 ? pts[i].len : 0; }
 
     // words on the line
     const fsLine = Math.max(9.5, w * 0.56).toFixed(1);
@@ -1138,10 +1156,10 @@ function initStory() {
     // the three big words: centred on their loops, as wide as about 1.3 loops
     trio.forEach((t, i) => {
       const r = built.hot[i], b = boxOf(pts, r.from, r.to), word = t.el.querySelector('b');
-      t.el.style.fontSize = '100px'; const ww = word.offsetWidth || 400;
-      const fs = Math.min(b.w * (mob ? 1.15 : 1.3), W * (mob ? 0.62 : 0.4)) / ww * 100;
+      t.el.style.fontSize = '100px'; const ww = t.el.offsetWidth || 400;
+      const fs = Math.max(10, (b.w - w * 2.6) * 0.9) / ww * 100; // (inside the loop's hole, clear of the tube)
       t.el.style.fontSize = `${fs.toFixed(1)}px`;
-      t.el.style.left = `${b.cx}px`; t.el.style.top = `${b.cy + b.h * 0.42}px`; // (low in the loop: the tube crosses the word's top, the word stays readable)
+      t.el.style.left = `${b.cx}px`; t.el.style.top = `${b.cy}px`; // (low in the loop: the tube crosses the word's top, the word stays readable)
       t.at = Math.round(lerp(r.from, r.to, 0.35));
     });
     // where the camera comes to rest for them: the pen runs on to the right side of the screen, all three in view
@@ -1233,7 +1251,7 @@ function initStory() {
    * 2) its COLOUR painted only inside that shape, run by run, so later parts sit over earlier ones. Flat. */
   function render(head) {
     if (lac) {
-      lac.render({ W, H, dpr, cam, camY, head: head < 0.5 ? 0 : head, light, show: light.show });
+      lac.render({ W, H, dpr, cam, camY, head: head < 0.5 ? 0 : head, light, show: light.show, spray: clamp((light.show - 0.45) / 0.55, 0, 1) });
       clip.setAttribute('width', head < 0.5 ? 0 : Math.max(0, pts[Math.floor(head)].mx));
       return;
     }
@@ -1305,7 +1323,7 @@ function initStory() {
     pP = pT;
     if (Math.abs(pT - pS) < 0.004) pS = pT;
     place();
-    const head = indexAt(pts, curL);
+    const head = indexAt(pts, Math.max(curL, L0 * (reduced ? 1 : smoother(clamp((intro - 0.4) / 1.6, 0, 1)))));
     const ct = camAt(curL);
     if (reduced) { cam = ct.x; camY = ct.y; } else if (dt > 0) {
       // (the same exact softness for the camera, so a move to the next screen starts and lands gently)

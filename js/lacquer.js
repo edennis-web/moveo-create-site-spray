@@ -13,7 +13,7 @@
 (() => {
 const COMMON = `#version 300 es
 precision highp float;
-uniform vec2 uRes, uCam, uLight; uniform float uDpr, uShow;
+uniform vec2 uRes, uCam, uLight; uniform float uDpr, uShow, uSpray;
 // the pointer reveals the line's volume: around the light even the flat line lifts off the wall and takes on shade
 float reveal(float depth, vec2 p) { vec2 d = (uLight - p) / (max(uRes.x, uRes.y) * 0.24); return mix(depth, 1.0, uShow * exp(-dot(d, d))); }
 // the airbrush's grain: one fixed speck per screen pixel (two independent ones)
@@ -82,7 +82,14 @@ void main() {
   float l = length(xy); if (l > 0.98) xy *= 0.98 / l;
   vec3 n = vec3(xy, sqrt(1.0 - dot(xy, xy)));
   float occ = vB.y * smoothstep(0.0, 60.0, uHead - vB.z) * 0.26;
-  o = vec4(mix(vC, airbrush(n, vP, vC, vC2, occ, D), D) * a, a);
+  // the pointer on the black line leaves a soft, grainy hint of colour (blue melting into coral), only on the ink
+  float ink = 1.0 - smoothstep(0.15, 0.5, max(max(vC.r, vC.g), vC.b));
+  vec2 dq = (vP - uLight) / (max(uRes.x, uRes.y) * 0.075);
+  float ws = exp(-dot(dq, dq)) * uSpray * ink, hs = hash(gl_FragCoord.xy + 11.0);
+  vec3 sc = mix(vec3(0.365, 0.56, 0.89), vec3(0.91, 0.28, 0.235), 0.5 + 0.5 * sin(vA.z * 0.0045));
+  float sp = max(ws * 0.5, step(hs, ws * 0.9) * 0.8);
+  vec3 cb = mix(vC, sc, sp), cb2 = mix(vC2, sc, sp);
+  o = vec4(mix(cb, airbrush(n, vP, cb, cb2, occ, D), D) * a, a);
 }`;
 function create(cv) {
   const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
@@ -146,12 +153,12 @@ function create(cv) {
     gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, I, gl.STATIC_DRAW); gl.bindVertexArray(null);
   };
   const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, unit); };
-  self.render = ({ W, H, dpr, cam, camY, head, light, show = 0 }) => {
+  self.render = ({ W, H, dpr, cam, camY, head, light, show = 0, spray = 0 }) => {
     gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     if (!self.ok) return;
     gl.enable(gl.BLEND);
     const shade = { x: (0.5 - light.x / W) * 1.5, y: 0.95 + (0.5 - light.y / H) * 0.9 }; // shadows fall away from the light
-    const frameU = ({ u }) => { gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCam, cam, camY); gl.uniform2f(u.uLight, light.x, light.y); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uShow, show); bind(0, tex.spec, u.uSpec); bind(1, tex.diff, u.uDiff); };
+    const frameU = ({ u }) => { gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uCam, cam, camY); gl.uniform2f(u.uLight, light.x, light.y); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uShow, show); gl.uniform1f(u.uSpray, spray); bind(0, tex.spec, u.uSpec); bind(1, tex.diff, u.uDiff); };
     // the line
     if (N < 2 || head < 0.5) { gl.bindVertexArray(null); return; }
     const hi = Math.min(N - 1, Math.floor(head)), f = head - hi, hl = pts[hi].len + (hi < N - 1 ? (pts[hi + 1].len - pts[hi].len) * f : 0);
