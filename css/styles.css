@@ -16,12 +16,12 @@
 
   /* the circle site's colours — only ever seen along the line, in a loop, or as a faint haze in contact.
      aqua → blue → violet → pink → peach. Keep in sync with C in main.js. */
-  --aqua: #cdbfff;          /* (now a pale lavender) */
-  --blue: #3d5bff;
+  --aqua: #c4b3ff;          /* (now a pale lavender) */
+  --blue: #2747ff;
   --blue-light: #8296ff;   /* the same blue, on black */
-  --violet: #9a7cf5;
-  --pink: #ff66a8;
-  --peach: #ff5a1f;         /* (now the orange) */
+  --violet: #8f5cff;
+  --pink: #ff3f98;
+  --peach: #ff5512;         /* (now the orange) */
   --cream: #f3eee4;
   --red: #e5484d;   /* form errors only */
 
@@ -403,21 +403,22 @@ body.is-lacquer::before { background: linear-gradient(to bottom, #dedee0, #d2d2d
 
 /* ---------- the airbrush version ----------
    Colour as spray paint: soft bands, grain in everything. Twice the wall suddenly changes, like a billboard. */
-:root { --spray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root { --spray: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.6 -0.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .grain { opacity: .17; }
 .scenery { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .sc { position: absolute; inset: 0; opacity: 0; will-change: opacity; overflow: hidden; }
-.sc::after { content: ""; position: absolute; inset: 0; background-image: var(--spray); background-size: 220px; mix-blend-mode: overlay; opacity: .55; }
+.sc::after { content: ""; position: absolute; inset: 0; background-image: var(--spray); background-size: 140px; mix-blend-mode: soft-light; opacity: .7; }
 /* 1) under the loops: our blue, sprayed — lighter where the light falls, deep at the edges */
 .sc--flow { background:
-  radial-gradient(ellipse 55% 45% at 38% 30%, rgba(150,175,255,.55), rgba(150,175,255,0) 70%),
-  radial-gradient(ellipse 90% 80% at 50% 45%, #4d6cff 0%, #3d5bff 45%, #2a3fd6 100%); }
+  radial-gradient(ellipse 60% 50% at 34% 26%, rgba(98,180,255,.75), rgba(98,180,255,0) 72%),
+  radial-gradient(ellipse 50% 45% at 82% 88%, rgba(143,92,255,.55), rgba(143,92,255,0) 70%),
+  linear-gradient(160deg, #2f56ff 0%, #2747ff 45%, #1a2fd9 100%); }
 /* 2) behind the contact: a poster in bands — sky to lavender on top, cream in the middle, orange sprayed up from the bottom */
 .sc--end { background: var(--cream); }
 .sc--end b { position: absolute; left: 0; right: 0; }
-.sc--end b:nth-child(1) { top: 0; height: 30%; background: linear-gradient(100deg, #b9d0ff 0%, #b8a6ff 42%, #9a7cf5 100%); }
+.sc--end b:nth-child(1) { top: 0; height: 30%; background: linear-gradient(100deg, #9cc8ff 0%, #b49bff 45%, #8f5cff 100%); }
 .sc--end b:nth-child(2) { bottom: 0; height: 28%; background:
-  radial-gradient(ellipse 70% 140% at 72% 100%, #ff4a12 0%, #ff6a2c 28%, #ff9d6e 55%, rgba(255,200,176,0) 100%),
+  radial-gradient(ellipse 70% 140% at 72% 100%, #ff4a0a 0%, #ff6420 26%, #ff9a6a 55%, rgba(255,200,176,0) 100%),
   linear-gradient(to bottom, #f6dccf, #f8cdb8); }
 /* the words over the blue field turn white */
 .say { transition: opacity .9s var(--ease), transform .9s var(--ease), color .6s var(--ease); }

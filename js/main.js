@@ -41,9 +41,9 @@ const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 /* The circle site's colours: aqua → blue → violet → pink → peach. (Keep in sync with :root in styles.css.) */
 /* The line's own run of colors, all growing out of the blue: blue → a violet next to it → a cool pink (same family as the blue,
    no warm pink). HUE = the colors, TINT = the tint each one leans to over the curve of the body. The tags use them too. */
-const HUE = { a: '#a98bff', b: '#ff5fa2', c: '#ff5a1f' }, TINT = { a: '#e4d8ff', b: '#ffb8d4', c: '#ffb070' };
+const HUE = { a: '#9a6bff', b: '#ff3f98', c: '#ff5512' }, TINT = { a: '#ffb3ea', b: '#ffa58a', c: '#ffc25c' };
 /* the palette, tuned for the airbrush: blue, violet, pink, orange (peach is now the orange; aqua became a pale lavender) */
-const C = { ink: '#111111', paper: '#eeede8', aqua: '#cdbfff', blue: '#3d5bff', violet: '#9a7cf5', pink: '#ff66a8', peach: '#ff5a1f' };
+const C = { ink: '#111111', paper: '#eeede8', aqua: '#c4b3ff', blue: '#2747ff', violet: '#8f5cff', pink: '#ff3f98', peach: '#ff5512' };
 const CREAM = '#f3eee4';
 const PAL = { '#9b6bff': C.violet, '#ff9e6e': C.peach, '#ff5fa8': C.pink, '#4f6bff': C.blue, '#3ddbd0': C.aqua, '#111111': C.ink };
 
@@ -1142,7 +1142,7 @@ function initStory() {
       colors = pts.map((p) => col(p.len));
       if (lac) {
         // each color leans a little towards a close neighbor over the curve of the body (the palette itself, never brighter)
-        const c2 = ramp([[0, C.ink], [f0, C.ink], ...run(TINT, '#d2c4ff'), [back, '#a9b9ff'], [Math.max(back + 1, cr0), '#a9b9ff'], [Math.max(back + 2, cr1), '#ffffff']]);
+        const c2 = ramp([[0, C.ink], [f0, C.ink], ...run(TINT, '#d3a8ff'), [back, '#62b4ff'], [Math.max(back + 1, cr0), '#62b4ff'], [Math.max(back + 2, cr1), '#ffffff']]);
         const rgb = (s) => (s[0] === '#' ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255) : s.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255));
         // how much of an object the line is: flat next to the logo, lifting slightly through the story, full once it flows
         const depth = pts.map((p) => lerp(0.3 * smoother(clamp((p.len - u * 1.7) / (u * 1.6), 0, 1)), 1, smoother(clamp((p.len - f0 + h) / (h * 4), 0, 1))));

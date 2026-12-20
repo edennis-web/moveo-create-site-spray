@@ -25,17 +25,20 @@ uniform sampler2D uSpec, uDiff;
 // airbrushed, not glossy: matte colour sprayed in soft bands — rich and deep on the side turned away, the colour itself
 // across the middle, a pale tint of it towards the light — every band dithered with grain, like spray paint
 vec3 airbrush(vec3 n, vec2 p, vec3 base, vec3 tint, float occ, float D) {
+  // a crisp tube in three hues, like an airbrushed poster: the side turned away sinks into a deeper, cooler shade of the
+  // colour, the middle is the colour itself, the side facing the light turns towards its warm neighbour (tint).
+  // The grain is fine (one speck per device pixel) and lives only where one hue melts into the next.
   vec2 d = (uLight - p) / max(uRes.x, uRes.y);
-  const vec3 Y = vec3(0.3, 0.59, 0.11);
   float near = exp(-dot(d, d) * 9.0);
   float up = dot(n.xy, normalize(d * 1.4 + vec2(0.0, -0.5))); // 1 facing the light, -1 turned away
-  float g = hash(gl_FragCoord.xy), g2 = hash(gl_FragCoord.yx + 17.0);
-  float lit = up + (g - 0.5) * 0.4 * D;                       // the grain is in the shading itself
-  vec3 deep = clamp(base + (base - dot(base, Y)) * 0.45, 0.0, 1.0) * 0.62;
-  vec3 c = mix(deep, base, smoothstep(-0.85, 0.05, lit));
-  c = mix(c, tint, smoothstep(0.25, 1.0, lit) * 0.6);
-  c = mix(c, vec3(1.0), smoothstep(0.72, 1.05, lit) * (0.1 + 0.14 * near));  // a soft, wide glow where it faces the light
-  c *= 1.0 + (g2 - 0.5) * 0.12 * D;                            // and fine speckle all over
+  float g = hash(gl_FragCoord.xy) - 0.5;
+  vec3 deep = mix(base * vec3(0.52, 0.44, 0.78), vec3(0.11, 0.07, 0.42), 0.28);  // deeper and a touch cooler
+  float t1 = smoothstep(-0.95, 0.1, up), t2 = smoothstep(-0.3, 0.9, up);
+  float w1 = t1 * (1.0 - t1) * 4.0, w2 = t2 * (1.0 - t2) * 4.0;              // 1 in the middle of each melt, 0 elsewhere
+  t1 = clamp(t1 + g * 0.55 * w1 * D, 0.0, 1.0); t2 = clamp(t2 + g * 0.55 * w2 * D, 0.0, 1.0);
+  vec3 c = mix(deep, base, t1);
+  c = mix(c, tint, t2 * 0.85);
+  c = mix(c, vec3(1.0), smoothstep(0.8, 1.0, up) * 0.12 * near);
   return c * (1.0 - occ);
 }`;
 const LINE_V = COMMON + `
@@ -44,10 +47,9 @@ layout(location=3) in vec4 aB; // dlift, occ, occLen, -
 layout(location=4) in vec3 aCol; layout(location=5) in vec3 aCol2;
 uniform float uBlur, uOff, uPass; uniform vec2 uDir;
 out vec2 vP, vN; out vec4 vA, vB; out vec3 vC, vC2;
-float hw_spray(float hw, float depth) { return hw * 0.12 * depth; } // the overspray reaches this far past the edge
 void main() {
   float D = reveal(aB.w, aPos - uCam), lift = aA.w * D;
-  float pad = uPass > 0.5 ? 1.5 + hw_spray(aA.x, aB.w) : uBlur * (0.55 + lift * 0.028) + 1.0;
+  float pad = uPass > 0.5 ? 1.5 : uBlur * (0.55 + lift * 0.028) + 1.0;
   float hw = aA.x, off = aA.y * (hw + pad);
   vec2 p = aPos + aNrm * off - uCam;
   if (uPass < 0.5) p += uDir * lift * uOff;
@@ -65,16 +67,13 @@ void main() {
     float a = smoothstep(-b, b, side) * smoothstep(-b, b, tip) * smoothstep(-b * 0.4, b, tail);
     a *= uAlpha * D / (1.0 + vA.w * 0.012);
     float c = max(max(vC.r, vC.g), vC.b);
-    a *= 0.7 + 0.6 * hash(gl_FragCoord.xy + 3.0); // (a grainy shadow too)
+    a *= 0.86 + 0.28 * hash(gl_FragCoord.xy + 3.0); // (a grainy shadow too)
     o = vec4(mix(vec3(0.05), vC * 0.42, smoothstep(0.15, 0.8, c) * 0.5) * a, a); return;
   }
   // the body: a rounded bar, its cut ends softly rounded too
   float e = min(tip, tail), r = hw * 0.45 * D + 0.01, sd = min(side, e);
   if (side < r && e < r) sd = r - length(vec2(r - side, r - e));
-  // the edge is sprayed: inside it the colour is solid, past it a fading scatter of specks (the overspray)
-  float f = hw * 0.11 * D + 0.001, h = hash(gl_FragCoord.xy * 0.71 + 5.0);
-  float a = clamp(sd * uDpr + 0.5, 0.0, 1.0);
-  a = max(a, step(h, pow(clamp(1.0 + sd / f, 0.0, 1.0), 2.2) * 0.5) * step(sd, 0.0) * D);
+  float a = clamp(sd * uDpr + 0.5, 0.0, 1.0); // a clean, sharp edge
   if (a <= 0.0) discard;
   float v = clamp(vA.y / hw, -1.0, 1.0), k = sign(v) * pow(abs(v), 1.12) * 0.97;
   vec2 n2 = normalize(vN), t = vec2(n2.y, -n2.x);
